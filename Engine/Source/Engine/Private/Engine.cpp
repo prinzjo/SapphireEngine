@@ -2,6 +2,8 @@
 
 #include <Core/Assert.h>
 
+#include "Core/Log.h"
+
 namespace Sapphire
 {
     Engine::Engine(std::unique_ptr<IGame> game)
@@ -14,7 +16,7 @@ namespace Sapphire
 
     void Engine::Run()
     {
-        m_Game->Initialize();
+        Initialize();
 
         while (false /* window.IsOpen / m_IsRunning in the future */)
         {
@@ -22,6 +24,18 @@ namespace Sapphire
             m_Game->Update(1.f);
         }
 
+        SAPPHIRE_INFO("Hello world");
+
+        Shutdown();
+    }
+
+    void Engine::Initialize()
+    {
+        m_Game->Initialize();
+    }
+
+    void Engine::Shutdown()
+    {
         m_Game->Shutdown();
     }
 }

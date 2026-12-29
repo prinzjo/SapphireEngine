@@ -13,6 +13,9 @@ namespace Sapphire
         void Run();
 
     private:
+        void Initialize();
+        void Shutdown();
+
         std::unique_ptr<IGame> m_Game;
     };
 }
