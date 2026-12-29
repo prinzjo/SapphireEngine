@@ -1,8 +1,10 @@
 #include "Engine.h"
 
 #include <Core/Assert.h>
+#include <Core/Log.h>
 
-#include "Core/Log.h"
+#include <algorithm>
+#include <utility>
 
 namespace Sapphire
 {
@@ -18,19 +20,34 @@ namespace Sapphire
     {
         Initialize();
 
-        while (false /* window.IsOpen / m_IsRunning in the future */)
-        {
-            m_Game->FixedUpdate(1.f);
-            m_Game->Update(1.f);
-        }
+        m_Time.Initialize();
+        F64 fixedUpdateTime = 0.0;
 
-        SAPPHIRE_INFO("Hello world");
+        while (m_Window->IsOpen())
+        {
+            Window::PollEvents();
+
+            const F64 ts = std::min(m_Time.Tick(), MAX_TIMESTEP);
+            fixedUpdateTime += ts;
+
+            while (fixedUpdateTime >= FIXED_UPDATE_INTERVAL)
+            {
+                m_Game->FixedUpdate(FIXED_UPDATE_INTERVAL);
+                fixedUpdateTime -= FIXED_UPDATE_INTERVAL;
+            }
+
+            m_Game->Update(ts);
+        }
 
         Shutdown();
     }
 
     void Engine::Initialize()
     {
+        WindowDesc windowDesc;
+        windowDesc.title = "Sapphire Engine";
+        m_Window = std::make_unique<Window>(windowDesc);
+
         m_Game->Initialize();
     }
 

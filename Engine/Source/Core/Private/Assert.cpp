@@ -1,24 +1,24 @@
 #include "Core/Assert.h"
 
-#include <cstdio>
+#include <format>
+
+#include "Core/Log.h"
 
 namespace Sapphire
 {
     void AssertFailed(const std::string_view expression, const std::source_location location, const std::string_view msg)
     {
-        std::fprintf(stderr,
-            "Assertion failed: %.*s\n"
-            "Message: %.*s\n"
-            "File: %s:%u\n"
-            "Function: %s\n",
-            static_cast<int>(expression.size()),
-            expression.data(),
-            static_cast<int>(msg.size()),
-            msg.empty() ? "" : msg.data(),
+        std::string logmsg = std::format(
+            "Assertion failed: {}\n"
+            "Message: {}\n"
+            "File: {}:{}\n"
+            "Function: {}\n",
+            expression,
+            msg,
             location.file_name(),
             location.line(),
             location.function_name());
 
-        std::fflush(stderr);
+        Log::LogMsg(logmsg, location, LogLevel::eError);
     }
 }

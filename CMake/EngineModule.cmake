@@ -2,8 +2,18 @@ function(engine_module name)
   set(target_name "Sapphire${name}")
 
   cmake_parse_arguments(ARG "" "" "PUBLIC;PRIVATE" ${ARGN})
+
   file(GLOB_RECURSE src CONFIGURE_DEPENDS
        Public/*.h Private/*.h Private/*.cpp)
+
+  if(NOT LINUX)
+    list(FILTER src EXCLUDE REGEX "/Private/Linux/")
+  endif()
+
+  if(NOT WIN32)
+    list(FILTER src EXCLUDE REGEX "/Private/Windows/")
+  endif()
+
   add_library(${target_name} STATIC ${src})
   add_library(Engine::${name} ALIAS ${target_name})
   target_compile_features(${target_name} PUBLIC cxx_std_23)

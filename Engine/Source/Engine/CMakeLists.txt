@@ -1,1 +1,1 @@
-engine_module(Engine PUBLIC Engine::Core)
+engine_module(Engine PUBLIC Engine::Core Engine::Platform)
