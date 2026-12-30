@@ -16,39 +16,53 @@ namespace Sapphire
 
     Engine::~Engine() = default;
 
-    void Engine::Run()
+    I32 Engine::Run()
     {
-        Initialize();
+        if (!Initialize())
+            return EXIT_FAILURE;
 
         m_Time.Initialize();
         F64 fixedUpdateTime = 0.0;
 
-        while (m_Window->IsOpen())
-        {
-            Window::PollEvents();
+        m_IsRunning = true;
 
-            const F64 ts = std::min(m_Time.Tick(), MAX_TIMESTEP);
+        while (m_IsRunning)
+        {
+            for (const auto& e : m_Window->PollEvents())
+            {
+                if (std::holds_alternative<WindowClosedEvent>(e))
+                    m_IsRunning = false;
+            }
+
+            const F64 ts = std::min(m_Time.Tick(), kMaxTimestep);
             fixedUpdateTime += ts;
 
-            while (fixedUpdateTime >= FIXED_UPDATE_INTERVAL)
+            while (fixedUpdateTime >= kFixedUpdateInterval)
             {
-                m_Game->FixedUpdate(FIXED_UPDATE_INTERVAL);
-                fixedUpdateTime -= FIXED_UPDATE_INTERVAL;
+                m_Game->FixedUpdate(kFixedUpdateInterval);
+                fixedUpdateTime -= kFixedUpdateInterval;
             }
 
             m_Game->Update(ts);
         }
 
         Shutdown();
+
+        return 0;
     }
 
-    void Engine::Initialize()
+    bool Engine::Initialize()
     {
         WindowDesc windowDesc;
         windowDesc.title = "Sapphire Engine";
-        m_Window = std::make_unique<Window>(windowDesc);
+        m_Window = Window::Create(windowDesc);
+
+        if (m_Window == nullptr)
+            return false;
 
         m_Game->Initialize();
+
+        return true;
     }
 
     void Engine::Shutdown()

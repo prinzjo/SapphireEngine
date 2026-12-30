@@ -7,9 +7,9 @@
 
 namespace Sapphire
 {
-    constexpr auto MAX_TIMESTEP = 0.25;
-    constexpr auto FIXED_UPDATE_RATE = 120;
-    constexpr auto FIXED_UPDATE_INTERVAL = 1.0 / FIXED_UPDATE_RATE;
+    constexpr auto kMaxTimestep = 0.25;
+    constexpr auto kFixedUpdateRate = 120;
+    constexpr auto kFixedUpdateInterval = 1.0 / kFixedUpdateRate;
 
     class Engine
     {
@@ -17,15 +17,17 @@ namespace Sapphire
         explicit Engine(std::unique_ptr<IGame> game);
         ~Engine();
 
-        void Run();
+        I32 Run();
 
     private:
-        void Initialize();
+        bool Initialize();
         void Shutdown();
 
         Time m_Time;
 
         std::unique_ptr<Window> m_Window;
         std::unique_ptr<IGame> m_Game;
+
+        bool m_IsRunning = false;
     };
 }

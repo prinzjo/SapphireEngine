@@ -7,5 +7,5 @@ int main()
     Sapphire::Log log;
 
     Sapphire::Engine engine(Sapphire::CreateGame());
-    engine.Run();
+    return engine.Run();
 }

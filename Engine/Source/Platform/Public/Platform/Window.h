@@ -1,7 +1,10 @@
 #pragma once
 
+#include <memory>
 #include <string>
+#include <vector>
 
+#include "Event.h"
 #include "Core/Types.h"
 
 namespace Sapphire
@@ -15,17 +18,24 @@ namespace Sapphire
     class Window
     {
     public:
-        explicit Window(WindowDesc  desc);
+        [[nodiscard]] static std::unique_ptr<Window> Create(WindowDesc desc);
         virtual ~Window();
 
         Window(const Window&) = delete;
         Window& operator=(const Window&) = delete;
 
-        static void PollEvents();
-        bool IsOpen() const;
+        std::vector<Event> PollEvents();
+        [[nodiscard]] bool IsOpen() const;
 
     private:
+        Window(void* handle, WindowDesc desc);
+
+        void AddEvent(Event e);
+
         WindowDesc m_Desc;
         void* m_Handle = nullptr;
+
+        struct Callbacks;
+        std::vector<Event> m_Events;
     };
 }
