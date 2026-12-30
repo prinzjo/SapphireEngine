@@ -28,10 +28,17 @@ namespace Sapphire
 
         while (m_IsRunning)
         {
+            m_Input->BeginFrame();
+
             for (const auto& e : m_Window->PollEvents())
             {
                 if (std::holds_alternative<WindowClosedEvent>(e))
                     m_IsRunning = false;
+                else
+                {
+                    m_Input->OnEvent(e);
+                    m_InputFixed->OnEvent(e);
+                }
             }
 
             const F64 ts = std::min(m_Time.Tick(), kMaxTimestep);
@@ -39,11 +46,12 @@ namespace Sapphire
 
             while (fixedUpdateTime >= kFixedUpdateInterval)
             {
-                m_Game->FixedUpdate(kFixedUpdateInterval);
+                m_Game->FixedUpdate(*m_InputFixed, kFixedUpdateInterval);
+                m_InputFixed->BeginFrame();
                 fixedUpdateTime -= kFixedUpdateInterval;
             }
 
-            m_Game->Update(ts);
+            m_Game->Update(*m_Input, ts);
         }
 
         Shutdown();
@@ -59,6 +67,9 @@ namespace Sapphire
 
         if (m_Window == nullptr)
             return false;
+
+        m_Input = std::make_unique<Input>();
+        m_InputFixed = std::make_unique<Input>();
 
         m_Game->Initialize();
 

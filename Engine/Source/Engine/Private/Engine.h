@@ -4,6 +4,7 @@
 #include <Platform/Window.h>
 
 #include "Core/Time.h"
+#include "Engine/Input.h"
 
 namespace Sapphire
 {
@@ -26,6 +27,9 @@ namespace Sapphire
         Time m_Time;
 
         std::unique_ptr<Window> m_Window;
+        std::unique_ptr<Input> m_Input;
+        std::unique_ptr<Input> m_InputFixed;
+
         std::unique_ptr<IGame> m_Game;
 
         bool m_IsRunning = false;
