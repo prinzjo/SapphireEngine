@@ -94,6 +94,14 @@ namespace Sapphire
         return !glfwWindowShouldClose(static_cast<GLFWwindow*>(m_Handle));
     }
 
+    std::vector<const char*> Window::GetRequiredPlatformExtension()
+    {
+        uint32_t extensionCount;
+        const char** extensions = glfwGetRequiredInstanceExtensions(&extensionCount);
+
+        return std::vector(extensions, extensions + extensionCount);
+    }
+
     static void GLFWErrorCallback(I32 error, const char* description)
     {
         SAPPHIRE_ERROR("GLFW Error: {} {}!", error, description);

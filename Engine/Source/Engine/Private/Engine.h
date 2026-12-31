@@ -5,6 +5,7 @@
 
 #include "Core/Time.h"
 #include "Engine/Input.h"
+#include "RHI/Device.h"
 
 namespace Sapphire
 {
@@ -29,6 +30,8 @@ namespace Sapphire
         std::unique_ptr<Window> m_Window;
         std::unique_ptr<Input> m_Input;
         std::unique_ptr<Input> m_InputFixed;
+
+        std::unique_ptr<Device> m_Device;
 
         std::unique_ptr<IGame> m_Game;
 

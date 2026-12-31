@@ -11,12 +11,12 @@
     {
       "name": "debug",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "SAPPHIRE_ENABLE_ASSERTS": "ON" }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "SAPPHIRE_ENABLE_ASSERTS": "ON", "SAPPHIRE_ENABLE_RHI_VALIDATION": "ON" }
     },
     {
       "name": "dev",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "SAPPHIRE_ENABLE_ASSERTS": "ON" }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "SAPPHIRE_ENABLE_ASSERTS": "ON", "SAPPHIRE_ENABLE_RHI_VALIDATION": "ON" }
     },
     {
       "name": "release",

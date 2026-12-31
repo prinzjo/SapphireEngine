@@ -62,7 +62,7 @@ namespace Sapphire
     bool Engine::Initialize()
     {
         WindowDesc windowDesc;
-        windowDesc.title = "Sapphire Engine";
+        windowDesc.title = "SapphireEngine";
         m_Window = Window::Create(windowDesc);
 
         if (m_Window == nullptr)
@@ -70,6 +70,17 @@ namespace Sapphire
 
         m_Input = std::make_unique<Input>();
         m_InputFixed = std::make_unique<Input>();
+
+        DeviceDesc deviceDesc;
+        deviceDesc.applicationName = "SapphireEngine";
+        deviceDesc.requiredPlatformExtensions = Window::GetRequiredPlatformExtension();
+        #ifdef SAPPHIRE_ENABLE_RHI_VALIDATION
+        deviceDesc.enableValidation = true;
+        #endif
+        m_Device = Device::Create(deviceDesc);
+
+        if (m_Device == nullptr)
+            return false;
 
         m_Game->Initialize();
 

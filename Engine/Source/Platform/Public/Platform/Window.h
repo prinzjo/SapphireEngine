@@ -27,6 +27,8 @@ namespace Sapphire
         std::vector<Event> PollEvents();
         [[nodiscard]] bool IsOpen() const;
 
+        static std::vector<const char*> GetRequiredPlatformExtension();
+
     private:
         Window(void* handle, WindowDesc desc);
 
