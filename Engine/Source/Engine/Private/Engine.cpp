@@ -74,6 +74,10 @@ namespace Sapphire
         DeviceDesc deviceDesc;
         deviceDesc.applicationName = "SapphireEngine";
         deviceDesc.requiredPlatformExtensions = Window::GetRequiredPlatformExtension();
+        deviceDesc.pfnCreateSurface = [this](VkInstance instance)
+        {
+            return m_Window->CreateVulkanSurface(instance);
+        };
         #ifdef SAPPHIRE_ENABLE_RHI_VALIDATION
         deviceDesc.enableValidation = true;
         #endif

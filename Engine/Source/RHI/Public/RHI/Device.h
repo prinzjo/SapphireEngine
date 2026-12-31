@@ -1,8 +1,12 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
+
+typedef struct VkInstance_T* VkInstance;
+typedef struct VkSurfaceKHR_T* VkSurfaceKHR;
 
 namespace Sapphire
 {
@@ -10,6 +14,7 @@ namespace Sapphire
     {
         std::string applicationName;
         std::vector<const char*> requiredPlatformExtensions;
+        std::function<VkSurfaceKHR(VkInstance)> pfnCreateSurface;
         bool enableValidation = false;
     };
 

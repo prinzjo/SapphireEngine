@@ -7,6 +7,9 @@
 #include "Event.h"
 #include "Core/Types.h"
 
+typedef struct VkInstance_T* VkInstance;
+typedef struct VkSurfaceKHR_T* VkSurfaceKHR;
+
 namespace Sapphire
 {
     struct WindowDesc
@@ -28,6 +31,7 @@ namespace Sapphire
         [[nodiscard]] bool IsOpen() const;
 
         static std::vector<const char*> GetRequiredPlatformExtension();
+        [[nodiscard]] VkSurfaceKHR CreateVulkanSurface(VkInstance instance) const;
 
     private:
         Window(void* handle, WindowDesc desc);

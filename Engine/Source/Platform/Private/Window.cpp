@@ -3,6 +3,7 @@
 #include "Core/Log.h"
 
 #define GLFW_INCLUDE_NONE
+#define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
 
 #include <utility>
@@ -99,7 +100,26 @@ namespace Sapphire
         uint32_t extensionCount;
         const char** extensions = glfwGetRequiredInstanceExtensions(&extensionCount);
 
+        if (extensions == nullptr)
+        {
+            SAPPHIRE_ERROR("GLFW found no Vulkan surface extensions");
+            return {};
+        }
+
         return std::vector(extensions, extensions + extensionCount);
+    }
+
+    VkSurfaceKHR Window::CreateVulkanSurface(VkInstance instance) const
+    {
+        VkSurfaceKHR surface;
+
+        if (const VkResult res = glfwCreateWindowSurface(instance, static_cast<GLFWwindow*>(m_Handle), nullptr, &surface); res != VK_SUCCESS)
+        {
+            SAPPHIRE_ERROR("Failed to create GLFW Vulkan surface: {}", static_cast<int>(res));
+            return nullptr;
+        }
+
+        return surface;
     }
 
     static void GLFWErrorCallback(I32 error, const char* description)
