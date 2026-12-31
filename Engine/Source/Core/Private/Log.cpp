@@ -37,18 +37,18 @@ namespace Sapphire
 
         switch (level)
         {
-        case LogLevel::eInfo:
-            s_Logger->info(formatted);
-            break;
-        case LogLevel::eWarn:
-            s_Logger->warn(formatted);
-            break;
-        case LogLevel::eError:
-            s_Logger->error(formatted);
-            break;
-        case LogLevel::eCritical:
-            s_Logger->critical(formatted);
-            break;
+            case LogLevel::eInfo:
+                s_Logger->info(formatted);
+                break;
+            case LogLevel::eWarn:
+                s_Logger->warn(formatted);
+                break;
+            case LogLevel::eError:
+                s_Logger->error(formatted);
+                break;
+            case LogLevel::eCritical:
+                s_Logger->critical(formatted);
+                break;
         }
     }
 
@@ -56,8 +56,7 @@ namespace Sapphire
     {
         SAPPHIRE_ASSERT(s_Logger == nullptr, "Attempted to initialize logger twice!");
 
-        std::vector<spdlog::sink_ptr> logSinks =
-        {
+        std::vector<spdlog::sink_ptr> logSinks = {
             std::make_shared<spdlog::sinks::basic_file_sink_mt>("Sapphire.log", true),
             std::make_shared<spdlog::sinks::stdout_color_sink_mt>(),
         };

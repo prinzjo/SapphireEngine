@@ -18,16 +18,16 @@ namespace Sapphire
 
 #ifdef SAPPHIRE_ENABLE_ASSERTS
 
-    #define SAPPHIRE_ASSERT(condition, ...)\
-    do\
-    {\
-        if (!(condition))\
-        {\
-            Sapphire::AssertFailed(#condition, std::source_location::current() __VA_OPT__(,) __VA_ARGS__);\
-            SAPPHIRE_DEBUG_BREAK;\
-            std::abort();\
-        }\
-    } while (false)
+    #define SAPPHIRE_ASSERT(condition, ...) \
+        do \
+        { \
+            if (!(condition)) \
+            { \
+                Sapphire::AssertFailed(#condition, std::source_location::current() __VA_OPT__(, ) __VA_ARGS__); \
+                SAPPHIRE_DEBUG_BREAK; \
+                std::abort(); \
+            } \
+        } while (false)
 
 #else
     #define SAPPHIRE_ASSERT(condition, ...) ((void)0)

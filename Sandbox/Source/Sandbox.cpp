@@ -1,11 +1,10 @@
 #include <Engine/Game.h>
 
-class Sandbox final : public  Sapphire::IGame
+class Sandbox final : public Sapphire::IGame
 {
 public:
     void Initialize() override
     {
-
     }
 };
 

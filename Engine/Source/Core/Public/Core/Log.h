@@ -37,8 +37,8 @@ namespace Sapphire
         static void Shutdown();
     };
 
-    #define SAPPHIRE_INFO(...) Sapphire::Log::LogMsg(std::source_location::current(), Sapphire::LogLevel::eInfo, __VA_ARGS__)
-    #define SAPPHIRE_WARN(...) Sapphire::Log::LogMsg(std::source_location::current(), Sapphire::LogLevel::eWarn, __VA_ARGS__)
-    #define SAPPHIRE_ERROR(...) Sapphire::Log::LogMsg(std::source_location::current(), Sapphire::LogLevel::eError, __VA_ARGS__)
-    #define SAPPHIRE_CRITICAL(...) Sapphire::Log::LogMsg(std::source_location::current(), Sapphire::LogLevel::eCritical, __VA_ARGS__)
+#define SAPPHIRE_INFO(...) Sapphire::Log::LogMsg(std::source_location::current(), Sapphire::LogLevel::eInfo, __VA_ARGS__)
+#define SAPPHIRE_WARN(...) Sapphire::Log::LogMsg(std::source_location::current(), Sapphire::LogLevel::eWarn, __VA_ARGS__)
+#define SAPPHIRE_ERROR(...) Sapphire::Log::LogMsg(std::source_location::current(), Sapphire::LogLevel::eError, __VA_ARGS__)
+#define SAPPHIRE_CRITICAL(...) Sapphire::Log::LogMsg(std::source_location::current(), Sapphire::LogLevel::eCritical, __VA_ARGS__)
 }

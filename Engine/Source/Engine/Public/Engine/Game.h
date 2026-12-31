@@ -12,7 +12,7 @@ namespace Sapphire
         virtual ~IGame() = default;
 
         virtual void Initialize() {}
-        virtual void Update(const Input& input [[maybe_unused]], double ts [[maybe_unused]])  {}
+        virtual void Update(const Input& input [[maybe_unused]], double ts [[maybe_unused]]) {}
         virtual void FixedUpdate(const Input& input [[maybe_unused]], double ts [[maybe_unused]]) {}
         virtual void Shutdown() {}
     };
