@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "Core/Types.h"
+
 typedef struct VkInstance_T* VkInstance;
 typedef struct VkSurfaceKHR_T* VkSurfaceKHR;
 
@@ -15,6 +17,8 @@ namespace Sapphire
         std::string applicationName;
         std::vector<const char*> requiredPlatformExtensions;
         std::function<VkSurfaceKHR(VkInstance)> pfnCreateSurface;
+        U32 framebufferWidth, framebufferHeight;
+        bool enableVSync = true;
         bool enableValidation = false;
     };
 

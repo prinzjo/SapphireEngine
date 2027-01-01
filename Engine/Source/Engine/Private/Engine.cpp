@@ -78,6 +78,9 @@ namespace Sapphire
         {
             return m_Window->CreateVulkanSurface(instance);
         };
+        deviceDesc.framebufferWidth = m_Window->GetFramebufferWidth();
+        deviceDesc.framebufferHeight = m_Window->GetFramebufferHeight();
+        deviceDesc.enableVSync = true;
         #ifdef SAPPHIRE_ENABLE_RHI_VALIDATION
         deviceDesc.enableValidation = true;
         #endif

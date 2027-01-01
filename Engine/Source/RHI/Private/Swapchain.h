@@ -1,0 +1,55 @@
+#pragma once
+
+#include "Core/Types.h"
+
+#include <volk.h>
+
+#include <memory>
+#include <optional>
+#include <vector>
+
+namespace Sapphire
+{
+    struct SwapchainDesc
+    {
+        VkPhysicalDevice physicalDevice;
+        VkDevice device;
+        VkSurfaceKHR surface;
+        U32 width, height;
+        bool enableVSync = true;
+    };
+
+    class Swapchain
+    {
+    public:
+        [[nodiscard]] static std::unique_ptr<Swapchain> Create(const SwapchainDesc& desc);
+        ~Swapchain();
+
+        bool Recreate(U32 width, U32 height, bool enableVSync = true);
+
+        VkResult Acquire(VkSemaphore signal, U32& imageIndex);
+        VkResult Present(VkQueue queue, VkSemaphore wait, U32 imageIndex);
+
+    private:
+        Swapchain(const SwapchainDesc& desc);
+
+        [[nodiscard]] bool ChooseOptimalProperties(U32 width, U32 height, bool enableVSync);
+        static std::optional<VkSurfaceFormatKHR> ChooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& available);
+        bool CreateSwapchain();
+        void Destroy();
+
+        VkSwapchainKHR m_Swapchain{};
+        VkExtent2D m_Extent{};
+        VkSurfaceFormatKHR m_SurfaceFormat = { .format = VK_FORMAT_MAX_ENUM, .colorSpace = VK_COLOR_SPACE_MAX_ENUM_KHR };
+        VkPresentModeKHR m_PresentMode = VK_PRESENT_MODE_MAX_ENUM_KHR;
+        VkSurfaceTransformFlagBitsKHR m_Transform{};
+
+        std::vector<VkImage> m_Images{};
+        std::vector<VkImageView> m_ImageViews{};
+        U32 m_ImageCount = 0;
+
+        VkPhysicalDevice m_PhysicalDevice;
+        VkDevice m_Device;
+        VkSurfaceKHR m_Surface;
+    };
+}

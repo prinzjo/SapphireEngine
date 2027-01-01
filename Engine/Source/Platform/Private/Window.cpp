@@ -95,6 +95,22 @@ namespace Sapphire
         return !glfwWindowShouldClose(static_cast<GLFWwindow*>(m_Handle));
     }
 
+    U32 Window::GetFramebufferWidth() const
+    {
+        I32 width, height;
+        glfwGetFramebufferSize(static_cast<GLFWwindow*>(m_Handle), &width, &height);
+
+        return width;
+    }
+
+    U32 Window::GetFramebufferHeight() const
+    {
+        I32 width, height;
+        glfwGetFramebufferSize(static_cast<GLFWwindow*>(m_Handle), &width, &height);
+
+        return height;
+    }
+
     std::vector<const char*> Window::GetRequiredPlatformExtension()
     {
         uint32_t extensionCount;

@@ -30,6 +30,9 @@ namespace Sapphire
         std::vector<Event> PollEvents();
         [[nodiscard]] bool IsOpen() const;
 
+        U32 GetFramebufferWidth() const;
+        U32 GetFramebufferHeight() const;
+
         static std::vector<const char*> GetRequiredPlatformExtension();
         [[nodiscard]] VkSurfaceKHR CreateVulkanSurface(VkInstance instance) const;
 
