@@ -48,14 +48,24 @@ namespace Sapphire
         return true;
     }
 
-    VkResult Swapchain::Acquire(VkSemaphore signal, U32& imageIndex)
+    VkResult Swapchain::Acquire(VkSemaphore signal, U32& imageIndex) const
     {
-        return VK_SUCCESS;
+        return vkAcquireNextImageKHR(m_Device, m_Swapchain, U64_MAX, signal, VK_NULL_HANDLE, &imageIndex);
     }
 
-    VkResult Swapchain::Present(VkQueue queue, VkSemaphore wait, U32 imageIndex)
+    VkResult Swapchain::Present(VkQueue queue, VkSemaphore wait, const U32 imageIndex) const
     {
-        return VK_SUCCESS;
+        VkPresentInfoKHR presentInfo{};
+        presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+        presentInfo.pNext = nullptr;
+        presentInfo.waitSemaphoreCount = 1;
+        presentInfo.pWaitSemaphores = &wait;
+        presentInfo.swapchainCount = 1;
+        presentInfo.pSwapchains = &m_Swapchain;
+        presentInfo.pImageIndices = &imageIndex;
+        presentInfo.pResults = nullptr;
+
+        return vkQueuePresentKHR(queue, &presentInfo);
     }
 
     bool Swapchain::ChooseOptimalProperties(const U32 width, const U32 height, const bool enableVSync)
@@ -176,6 +186,7 @@ namespace Sapphire
 
         m_Images.resize(m_ImageCount);
         m_ImageViews.resize(m_ImageCount);
+        m_PresentSemaphores.resize(m_ImageCount);
 
         VkCheck(vkGetSwapchainImagesKHR(m_Device, m_Swapchain, &m_ImageCount, m_Images.data()));
 
@@ -195,10 +206,17 @@ namespace Sapphire
         imageViewInfo.subresourceRange.layerCount = 1;
         imageViewInfo.subresourceRange.levelCount = 1;
 
+        VkSemaphoreCreateInfo semaphoreCreateInfo{};
+        semaphoreCreateInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+        semaphoreCreateInfo.pNext = nullptr;
+        semaphoreCreateInfo.flags = 0;
+
         for (U64 i = 0; i < m_ImageCount; i++)
         {
             imageViewInfo.image = m_Images[i];
             VkCheck(vkCreateImageView(m_Device, &imageViewInfo, nullptr, &m_ImageViews[i]));
+
+            VkCheck(vkCreateSemaphore(m_Device, &semaphoreCreateInfo, nullptr, &m_PresentSemaphores[i]));
         }
 
         return true;
@@ -206,17 +224,55 @@ namespace Sapphire
 
     void Swapchain::Destroy()
     {
+        for (const auto& semaphore : m_PresentSemaphores)
+        {
+            if (semaphore) vkDestroySemaphore(m_Device, semaphore, nullptr);
+        }
+
         for (const auto& imageView : m_ImageViews)
         {
-            if (imageView)
-                vkDestroyImageView(m_Device, imageView, nullptr);
+            if (imageView) vkDestroyImageView(m_Device, imageView, nullptr);
         }
 
         if (m_Swapchain)
             vkDestroySwapchainKHR(m_Device, m_Swapchain, nullptr);
 
+        m_PresentSemaphores.clear();
         m_ImageViews.clear();
         m_Images.clear();
         m_Swapchain = VK_NULL_HANDLE;
+    }
+
+    VkImage Swapchain::GetImage(const U32 index) const
+    {
+        SAPPHIRE_ASSERT(index < m_ImageCount, "Swapchain image index out of bounds");
+        return m_Images[index];
+    }
+
+    VkImageView Swapchain::GetImageView(const U32 index) const
+    {
+        SAPPHIRE_ASSERT(index < m_ImageCount, "Swapchain image index out of bounds");
+        return m_ImageViews[index];
+    }
+
+    U32 Swapchain::GetImageCount() const
+    {
+        return m_ImageCount;
+    }
+
+    VkSemaphore Swapchain::GetPresentSemaphore(const U32 index) const
+    {
+        SAPPHIRE_ASSERT(index < m_ImageCount, "Swapchain semaphore index out of bounds");
+        return m_PresentSemaphores[index];
+    }
+
+    VkExtent2D Swapchain::GetExtent() const
+    {
+        return m_Extent;
+    }
+
+    VkSurfaceFormatKHR Swapchain::GetFormat() const
+    {
+        return m_SurfaceFormat;
     }
 }

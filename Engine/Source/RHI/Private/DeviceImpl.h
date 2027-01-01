@@ -1,13 +1,14 @@
 #pragma once
 
-#include <optional>
 
+#include "Swapchain.h"
+#include "ResourcePools.h"
 #include "RHI/Device.h"
 #include "Core/Types.h"
 
 #include <volk.h>
+#include <optional>
 
-#include "Swapchain.h"
 
 namespace Sapphire
 {
@@ -30,10 +31,16 @@ namespace Sapphire
 
         std::unique_ptr<Swapchain> swapchain;
 
+        ResourcePools pools;
+        std::vector<TextureHandle> backbuffers;
+
         bool CreateInstance();
         bool CreateSurface();
         bool CreateDevice();
         bool CreateSwapchain();
+        bool RecreateSwapchain(U32 width, U32 height);
+
+        void UpdateBackbuffers();
 
         static VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
             VkDebugUtilsMessageTypeFlagsEXT messageType, const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,

@@ -390,7 +390,41 @@ namespace Sapphire
         swapchainDesc.surface = surface;
         swapchain = Swapchain::Create(swapchainDesc);
 
-        return swapchain != nullptr;
+        if (!swapchain)
+            return false;
+
+        UpdateBackbuffers();
+        return true;
+    }
+
+    bool Device::Impl::RecreateSwapchain(const U32 width, const U32 height)
+    {
+        if (width == 0 || height == 0)
+            return true;
+
+        if (!swapchain->Recreate(width, height, desc.enableVSync))
+            return false;
+
+        UpdateBackbuffers();
+        return true;
+    }
+
+    void Device::Impl::UpdateBackbuffers()
+    {
+        for (const TextureHandle handle : backbuffers)
+            pools.textures.Remove(handle);
+        backbuffers.clear();
+
+        for (U32 i = 0; i < swapchain->GetImageCount(); i++)
+        {
+            Texture texture{};
+            texture.image = swapchain->GetImage(i);
+            texture.view = swapchain->GetImageView(i);
+            texture.extent = { .width = swapchain->GetExtent().width, .height = swapchain->GetExtent().height, .depth = 1 };
+            texture.format = ConvertFormat(swapchain->GetFormat().format);
+
+            backbuffers.push_back(pools.textures.Add(texture));
+        }
     }
 
     VKAPI_ATTR VkBool32 VKAPI_CALL Device::Impl::DebugCallback(const VkDebugUtilsMessageSeverityFlagBitsEXT severity,
