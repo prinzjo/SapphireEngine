@@ -453,4 +453,21 @@ namespace Sapphire
 
         return VK_ACCELERATION_STRUCTURE_TYPE_MAX_ENUM_KHR;
     }
+
+    inline bool IsDepthFormat(const Format format)
+    {
+        return format == Format::eD32Sfloat;
+    }
+
+    inline VkImageSubresourceRange GetFullSubresourceRange(const Format format)
+    {
+        VkImageSubresourceRange range{};
+        range.aspectMask = IsDepthFormat(format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+        range.baseMipLevel = 0;
+        range.levelCount = VK_REMAINING_MIP_LEVELS;
+        range.baseArrayLayer = 0;
+        range.layerCount = VK_REMAINING_ARRAY_LAYERS;
+
+        return range;
+    }
 }

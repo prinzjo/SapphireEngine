@@ -317,15 +317,15 @@ namespace Sapphire
 
     struct ClearColor
     {
-        float r;
-        float g;
-        float b;
-        float a;
+        F32 r;
+        F32 g;
+        F32 b;
+        F32 a;
     };
 
     struct ClearDepth
     {
-        float depth;
+        F32 depth;
         U32 stencil;
     };
 

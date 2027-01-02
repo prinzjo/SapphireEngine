@@ -9,9 +9,20 @@
 #include <volk.h>
 #include <optional>
 
+#include "CommandAllocator.h"
 
 namespace Sapphire
 {
+    constexpr U32 kFramesInFlight = 2;
+
+    struct Frame
+    {
+        std::unique_ptr<CommandAllocator> commandAllocator;
+        CommandList* commandList{};
+        VkSemaphore acquireSemaphore{};
+        U64 timelineValue = 0;
+    };
+
     struct Device::Impl
     {
         DeviceDesc desc;
@@ -34,13 +45,22 @@ namespace Sapphire
         ResourcePools pools;
         std::vector<TextureHandle> backbuffers;
 
+        std::array<Frame, kFramesInFlight> frames;
+
+        VkSemaphore timeline{};
+        U64 frameNumber = 0;
+        U32 imageIndex = 0;
+
         bool CreateInstance();
         bool CreateSurface();
         bool CreateDevice();
         bool CreateSwapchain();
-        bool RecreateSwapchain(U32 width, U32 height);
+        bool CreateFrames();
 
+        bool RecreateSwapchain(U32 width, U32 height);
         void UpdateBackbuffers();
+
+        Frame& GetCurrentFrame() { return frames[frameNumber % kFramesInFlight]; }
 
         static VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
             VkDebugUtilsMessageTypeFlagsEXT messageType, const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,

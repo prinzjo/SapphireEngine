@@ -52,6 +52,37 @@ namespace Sapphire
             }
 
             m_Game->Update(*m_Input, ts);
+
+            if (const CommandList* cmd = m_Device->BeginFrame())
+            {
+                const TextureHandle backbuffer = m_Device->GetBackbuffer();
+
+                cmd->ResourceBarrier({
+                    .texture = backbuffer,
+                    .oldLayout = TextureLayout::eUndefined,
+                    .newLayout = TextureLayout::eColorAttachmentOptimal,
+                    .srcStage = PipelineStage::eColorAttachmentOutput,
+                    .dstStage = PipelineStage::eColorAttachmentOutput,
+                    .dstAccess = AccessMask::eColorAttachmentWrite,
+                });
+
+                PassInfo pass;
+                pass.renderTargets = { backbuffer };
+                pass.clearColors = { { .r = 0.1f, .g = 0.2f, .b = 0.8f, .a = 1.0f } };
+                cmd->BeginPass(pass);
+                cmd->EndPass();
+
+                cmd->ResourceBarrier({
+                    .texture = backbuffer,
+                    .oldLayout = TextureLayout::eColorAttachmentOptimal,
+                    .newLayout = TextureLayout::ePresentSrc,
+                    .srcStage = PipelineStage::eColorAttachmentOutput,
+                    .dstStage = PipelineStage::eColorAttachmentOutput,
+                    .srcAccess = AccessMask::eColorAttachmentWrite,
+                });
+
+                m_Device->EndFrame();
+            }
         }
 
         Shutdown();

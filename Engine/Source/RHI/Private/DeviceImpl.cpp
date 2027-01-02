@@ -127,6 +127,14 @@ namespace Sapphire
     {
         if (device) vkDeviceWaitIdle(device);
 
+        for (Frame& frame : frames)
+        {
+            if (frame.acquireSemaphore) vkDestroySemaphore(device, frame.acquireSemaphore, nullptr);
+            frame.commandAllocator.reset();
+        }
+
+        if (timeline) vkDestroySemaphore(device, timeline, nullptr);
+
         swapchain.reset();
 
         if (device) vkDestroyDevice(device, nullptr);
@@ -394,6 +402,47 @@ namespace Sapphire
             return false;
 
         UpdateBackbuffers();
+        return true;
+    }
+
+    bool Device::Impl::CreateFrames()
+    {
+        VkSemaphoreTypeCreateInfo semaphoreTypeCreateInfo{};
+        semaphoreTypeCreateInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
+        semaphoreTypeCreateInfo.pNext = nullptr;
+        semaphoreTypeCreateInfo.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
+        semaphoreTypeCreateInfo.initialValue = 0;
+
+        VkSemaphoreCreateInfo semaphoreCreateInfo{};
+        semaphoreCreateInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+        semaphoreCreateInfo.pNext = &semaphoreTypeCreateInfo;
+        semaphoreCreateInfo.flags = 0;
+
+        if (const VkResult res = vkCreateSemaphore(device, &semaphoreCreateInfo, nullptr, &timeline); res != VK_SUCCESS)
+        {
+            SAPPHIRE_ERROR("Failed to create timeline semaphore: {}", static_cast<I32>(res));
+            return false;
+        }
+
+        semaphoreCreateInfo.pNext = nullptr;
+
+        for (U32 i = 0; i < kFramesInFlight; i++)
+        {
+            frames[i].commandAllocator = CommandAllocator::Create(device, graphicsQueue.family.value(), pools);
+
+            if (frames[i].commandAllocator == nullptr)
+            {
+                SAPPHIRE_ERROR("Failed to create command allocator");
+                return false;
+            }
+
+            if (const VkResult res = vkCreateSemaphore(device, &semaphoreCreateInfo, nullptr, &frames[i].acquireSemaphore); res != VK_SUCCESS)
+            {
+                SAPPHIRE_ERROR("Failed to create semaphore: {}", static_cast<I32>(res));
+                return false;
+            }
+        }
+
         return true;
     }
 

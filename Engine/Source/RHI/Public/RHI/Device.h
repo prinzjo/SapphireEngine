@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "CommandList.h"
 #include "Core/Types.h"
 
 typedef struct VkInstance_T* VkInstance;
@@ -27,6 +28,11 @@ namespace Sapphire
     public:
         [[nodiscard]] static std::unique_ptr<Device> Create(DeviceDesc desc);
         ~Device();
+
+        [[nodiscard]] CommandList* BeginFrame() const;
+        void EndFrame() const;
+
+        TextureHandle GetBackbuffer() const;
 
     private:
         struct Impl;
