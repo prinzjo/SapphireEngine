@@ -12,10 +12,10 @@ namespace Sapphire
 {
     struct SwapchainDesc
     {
-        VkPhysicalDevice physicalDevice;
-        VkDevice device;
-        VkSurfaceKHR surface;
-        U32 width, height;
+        VkPhysicalDevice physicalDevice{};
+        VkDevice device{};
+        VkSurfaceKHR surface{};
+        U32 width{}, height{};
         bool enableVSync = true;
     };
 
@@ -28,7 +28,7 @@ namespace Sapphire
         Swapchain(const Swapchain&) = delete;
         Swapchain& operator=(const Swapchain&) = delete;
 
-        bool Recreate(U32 width, U32 height, bool enableVSync = true);
+        bool Recreate(U32 width, U32 height, bool isResizing = false);
 
         VkResult Acquire(VkSemaphore signal, U32& imageIndex) const;
         VkResult Present(VkQueue queue, VkSemaphore wait, U32 imageIndex) const;
@@ -43,15 +43,17 @@ namespace Sapphire
     private:
         Swapchain(const SwapchainDesc& desc);
 
-        [[nodiscard]] bool ChooseOptimalProperties(U32 width, U32 height, bool enableVSync);
+        void UpdateExtent(U32 width, U32 height);
+        [[nodiscard]] bool ChooseSurfaceProperties(bool enableVSync);
         static std::optional<VkSurfaceFormatKHR> ChooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& available);
-        bool CreateSwapchain();
+        bool CreateSwapchain(VkPresentModeKHR presentMode);
         void Destroy();
 
         VkSwapchainKHR m_Swapchain{};
         VkExtent2D m_Extent{};
         VkSurfaceFormatKHR m_SurfaceFormat = { .format = VK_FORMAT_MAX_ENUM, .colorSpace = VK_COLOR_SPACE_MAX_ENUM_KHR };
         VkPresentModeKHR m_PresentMode = VK_PRESENT_MODE_MAX_ENUM_KHR;
+        VkPresentModeKHR m_ResizePresentMode = VK_PRESENT_MODE_FIFO_KHR;
         VkSurfaceTransformFlagBitsKHR m_Transform{};
 
         std::vector<VkImage> m_Images{};

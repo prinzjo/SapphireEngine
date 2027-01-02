@@ -1,13 +1,13 @@
 #include "DeviceImpl.h"
 
-#include <algorithm>
-
 #include "Util.h"
 #include "Core/Log.h"
 
 #include <cstring>
 #include <optional>
 #include <vector>
+#include <algorithm>
+#include <chrono>
 
 namespace Sapphire
 {
@@ -20,12 +20,12 @@ namespace Sapphire
             VK_KHR_SWAPCHAIN_EXTENSION_NAME,
         };
 
-        #define SAPPHIRE_REQUIRED_FEATURES(X) \
-            X(core.features, samplerAnisotropy) \
-            X(vk12, bufferDeviceAddress) \
-            X(vk12, timelineSemaphore) \
-            X(vk13, dynamicRendering) \
-            X(vk13, synchronization2)
+#define SAPPHIRE_REQUIRED_FEATURES(X) \
+    X(core.features, samplerAnisotropy) \
+    X(vk12, bufferDeviceAddress) \
+    X(vk12, timelineSemaphore) \
+    X(vk13, dynamicRendering) \
+    X(vk13, synchronization2)
 
         struct FeatureChain
         {
@@ -110,14 +110,14 @@ namespace Sapphire
 
             bool allFound = true;
 
-            #define X(group, feature) \
-            if (!supported.group.feature) \
-            { \
-                SAPPHIRE_INFO("Skipping GPU {}: feature {} not supported", gpuName, #feature); \
-                allFound = false; \
-            }
+#define X(group, feature) \
+    if (!supported.group.feature) \
+    { \
+        SAPPHIRE_INFO("Skipping GPU {}: feature {} not supported", gpuName, #feature); \
+        allFound = false; \
+    }
             SAPPHIRE_REQUIRED_FEATURES(X)
-            #undef X
+#undef X
 
             return allFound;
         }
@@ -125,23 +125,30 @@ namespace Sapphire
 
     Device::Impl::~Impl()
     {
-        if (device) vkDeviceWaitIdle(device);
+        if (device)
+            vkDeviceWaitIdle(device);
 
         for (Frame& frame : frames)
         {
-            if (frame.acquireSemaphore) vkDestroySemaphore(device, frame.acquireSemaphore, nullptr);
+            if (frame.acquireSemaphore)
+                vkDestroySemaphore(device, frame.acquireSemaphore, nullptr);
             frame.commandAllocator.reset();
         }
 
-        if (timeline) vkDestroySemaphore(device, timeline, nullptr);
+        if (timeline)
+            vkDestroySemaphore(device, timeline, nullptr);
 
         swapchain.reset();
 
-        if (device) vkDestroyDevice(device, nullptr);
+        if (device)
+            vkDestroyDevice(device, nullptr);
 
-        if (surface) vkDestroySurfaceKHR(instance, surface, nullptr);
-        if (debugMessenger) vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
-        if (instance) vkDestroyInstance(instance, nullptr);
+        if (surface)
+            vkDestroySurfaceKHR(instance, surface, nullptr);
+        if (debugMessenger)
+            vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
+        if (instance)
+            vkDestroyInstance(instance, nullptr);
 
         volkFinalize();
     }
@@ -158,10 +165,12 @@ namespace Sapphire
         appInfo.apiVersion = kMinApiVersion;
 
         std::vector<const char*> requestedInstanceLayers;
-        if (desc.enableValidation) requestedInstanceLayers.push_back(kValidationLayerName);
+        if (desc.enableValidation)
+            requestedInstanceLayers.push_back(kValidationLayerName);
 
         std::vector<const char*> requestedInstanceExtensions = desc.requiredPlatformExtensions;
-        if (desc.enableValidation) requestedInstanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+        if (desc.enableValidation)
+            requestedInstanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
 
         VkDebugUtilsMessengerCreateInfoEXT debugMessengerInfo{};
         debugMessengerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
@@ -210,7 +219,8 @@ namespace Sapphire
 
             if (!found)
             {
-                if (strcmp(layerName, kValidationLayerName) == 0) desc.enableValidation = false;
+                if (strcmp(layerName, kValidationLayerName) == 0)
+                    desc.enableValidation = false;
 
                 SAPPHIRE_WARN("Layer {} not supported", layerName);
             }
@@ -359,9 +369,9 @@ namespace Sapphire
         graphicsQueueInfo.pQueuePriorities = &queuePriority;
 
         FeatureChain enabled;
-        #define X(group, feature) enabled.group.feature = VK_TRUE;
+#define X(group, feature) enabled.group.feature = VK_TRUE;
         SAPPHIRE_REQUIRED_FEATURES(X)
-        #undef X
+#undef X
 
         VkDeviceCreateInfo deviceCreateInfo{};
         deviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
@@ -451,7 +461,7 @@ namespace Sapphire
         if (width == 0 || height == 0)
             return true;
 
-        if (!swapchain->Recreate(width, height, desc.enableVSync))
+        if (!swapchain->Recreate(width, height, isResizing))
             return false;
 
         UpdateBackbuffers();
@@ -479,6 +489,10 @@ namespace Sapphire
     VKAPI_ATTR VkBool32 VKAPI_CALL Device::Impl::DebugCallback(const VkDebugUtilsMessageSeverityFlagBitsEXT severity,
         VkDebugUtilsMessageTypeFlagsEXT, const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData, void*)
     {
+        // Suppress resize warning
+        if (pCallbackData->pMessageIdName && strstr(pCallbackData->pMessageIdName, "SuboptimalSwapchain"))
+            return VK_FALSE;
+
         switch (severity)
         {
             case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:

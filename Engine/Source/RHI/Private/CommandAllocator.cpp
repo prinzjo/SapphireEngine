@@ -26,11 +26,13 @@ namespace Sapphire
 
     CommandAllocator::CommandAllocator(VkDevice device, ResourcePools& pools)
         : m_Device(device), m_Pools(pools)
-    {}
+    {
+    }
 
     CommandAllocator::~CommandAllocator()
     {
-        if (m_CommandPool) vkDestroyCommandPool(m_Device, m_CommandPool, nullptr);
+        if (m_CommandPool)
+            vkDestroyCommandPool(m_Device, m_CommandPool, nullptr);
     }
 
     CommandList* CommandAllocator::Allocate()

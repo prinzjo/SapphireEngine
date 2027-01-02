@@ -32,7 +32,9 @@ namespace Sapphire
         [[nodiscard]] CommandList* BeginFrame() const;
         void EndFrame() const;
 
-        TextureHandle GetBackbuffer() const;
+        void Resize(U32 width, U32 height) const;
+
+        [[nodiscard]] TextureHandle GetBackbuffer() const;
 
     private:
         struct Impl;

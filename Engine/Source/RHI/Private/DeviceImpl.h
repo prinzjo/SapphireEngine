@@ -1,6 +1,5 @@
 #pragma once
 
-
 #include "Swapchain.h"
 #include "ResourcePools.h"
 #include "RHI/Device.h"
@@ -8,12 +7,14 @@
 
 #include <volk.h>
 #include <optional>
+#include <chrono>
 
 #include "CommandAllocator.h"
 
 namespace Sapphire
 {
     constexpr U32 kFramesInFlight = 2;
+    constexpr auto kResizeSettleTime = std::chrono::milliseconds(200);
 
     struct Frame
     {
@@ -41,6 +42,12 @@ namespace Sapphire
         } graphicsQueue{};
 
         std::unique_ptr<Swapchain> swapchain;
+        U32 framebufferWidth{}, framebufferHeight{};
+        bool swapchainDirty = false;
+
+        // VSync during resize causes lag on Wayland
+        bool isResizing = false;
+        std::chrono::steady_clock::time_point lastResize;
 
         ResourcePools pools;
         std::vector<TextureHandle> backbuffers;

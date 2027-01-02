@@ -16,6 +16,8 @@ namespace Sapphire
 
         auto impl = std::make_unique<Impl>();
         impl->desc = std::move(desc);
+        impl->framebufferWidth = impl->desc.framebufferWidth;
+        impl->framebufferHeight = impl->desc.framebufferHeight;
 
         if (volkInitialize() != VK_SUCCESS)
         {
@@ -43,12 +45,29 @@ namespace Sapphire
 
     Device::Device(std::unique_ptr<Impl> impl)
         : m_Impl(std::move(impl))
-    {}
+    {
+    }
 
     Device::~Device() = default;
 
     CommandList* Device::BeginFrame() const
     {
+        if (m_Impl->isResizing && std::chrono::steady_clock::now() - m_Impl->lastResize > kResizeSettleTime)
+        {
+            m_Impl->isResizing = false;
+            m_Impl->swapchainDirty = true;
+        }
+
+        if (m_Impl->framebufferWidth == 0 || m_Impl->framebufferHeight == 0)
+            return nullptr;
+
+        if (m_Impl->swapchainDirty)
+        {
+            if (!m_Impl->RecreateSwapchain(m_Impl->framebufferWidth, m_Impl->framebufferHeight))
+                return nullptr;
+            m_Impl->swapchainDirty = false;
+        }
+
         Frame& frame = m_Impl->GetCurrentFrame();
 
         VkSemaphoreWaitInfo waitInfo{};
@@ -62,6 +81,10 @@ namespace Sapphire
         VkCheck(vkWaitSemaphores(m_Impl->device, &waitInfo, U64_MAX));
 
         const VkResult result = m_Impl->swapchain->Acquire(frame.acquireSemaphore, m_Impl->imageIndex);
+
+        if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
+            m_Impl->swapchainDirty = true;
+
         if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
             return nullptr;
 
@@ -111,10 +134,23 @@ namespace Sapphire
         VkCheck(vkQueueSubmit2(m_Impl->graphicsQueue.handle, 1, &submitInfo, VK_NULL_HANDLE));
 
         const VkResult result = m_Impl->swapchain->Present(m_Impl->graphicsQueue.handle, presentSemaphore, m_Impl->imageIndex);
-        if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR && result != VK_ERROR_OUT_OF_DATE_KHR)
+
+        if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
+            m_Impl->swapchainDirty = true;
+        else if (result != VK_SUCCESS)
             SAPPHIRE_ERROR("Failed to present: {}", static_cast<I32>(result));
 
         m_Impl->frameNumber++;
+    }
+
+    void Device::Resize(const U32 width, const U32 height) const
+    {
+        m_Impl->framebufferWidth = width;
+        m_Impl->framebufferHeight = height;
+
+        m_Impl->swapchainDirty = true;
+        m_Impl->isResizing = true;
+        m_Impl->lastResize = std::chrono::steady_clock::now();
     }
 
     TextureHandle Device::GetBackbuffer() const

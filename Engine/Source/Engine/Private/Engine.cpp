@@ -34,6 +34,8 @@ namespace Sapphire
             {
                 if (std::holds_alternative<WindowClosedEvent>(e))
                     m_IsRunning = false;
+                else if (const auto* framebufferSize = std::get_if<FrameBufferSizeEvent>(&e))
+                    m_Device->Resize(framebufferSize->width, framebufferSize->height);
                 else
                 {
                     m_Input->OnEvent(e);

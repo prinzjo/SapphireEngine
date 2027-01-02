@@ -15,7 +15,10 @@ namespace Sapphire
     {
         auto swapchain = std::unique_ptr<Swapchain>(new Swapchain(desc));
 
-        if (!swapchain->Recreate(desc.width, desc.height, desc.enableVSync))
+        if (!swapchain->ChooseSurfaceProperties(desc.enableVSync))
+            return nullptr;
+
+        if (!swapchain->Recreate(desc.width, desc.height))
             return nullptr;
 
         return swapchain;
@@ -31,7 +34,7 @@ namespace Sapphire
         Destroy();
     }
 
-    bool Swapchain::Recreate(const U32 width, const U32 height, const bool enableVSync)
+    bool Swapchain::Recreate(const U32 width, const U32 height, const bool isResizing)
     {
         if (width == 0 || height == 0)
             return true;
@@ -39,10 +42,9 @@ namespace Sapphire
         vkDeviceWaitIdle(m_Device);
         Destroy();
 
-        if (!ChooseOptimalProperties(width, height, enableVSync))
-            return false;
+        UpdateExtent(width, height);
 
-        if (!CreateSwapchain())
+        if (!CreateSwapchain(isResizing ? m_ResizePresentMode : m_PresentMode))
             return false;
 
         return true;
@@ -68,7 +70,29 @@ namespace Sapphire
         return vkQueuePresentKHR(queue, &presentInfo);
     }
 
-    bool Swapchain::ChooseOptimalProperties(const U32 width, const U32 height, const bool enableVSync)
+    void Swapchain::UpdateExtent(const U32 width, const U32 height)
+    {
+        VkSurfaceCapabilitiesKHR surfaceCapabilities;
+        VkCheck(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_PhysicalDevice, m_Surface, &surfaceCapabilities));
+
+        if (surfaceCapabilities.currentExtent.width == U32_MAX || surfaceCapabilities.currentExtent.height == U32_MAX)
+        {
+            m_Extent = { .width = std::clamp(width, surfaceCapabilities.minImageExtent.width, surfaceCapabilities.maxImageExtent.width),
+                .height = std::clamp(height, surfaceCapabilities.minImageExtent.height, surfaceCapabilities.maxImageExtent.height) };
+        }
+        else
+        {
+            m_Extent = { .width = surfaceCapabilities.currentExtent.width, .height = surfaceCapabilities.currentExtent.height };
+        }
+
+        m_Transform = surfaceCapabilities.currentTransform;
+
+        m_ImageCount = surfaceCapabilities.minImageCount + 1;
+        if (surfaceCapabilities.maxImageCount > 0 && m_ImageCount > surfaceCapabilities.maxImageCount)
+            m_ImageCount = surfaceCapabilities.maxImageCount;
+    }
+
+    bool Swapchain::ChooseSurfaceProperties(const bool enableVSync)
     {
         U32 surfaceFormatCount;
         VkCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(m_PhysicalDevice, m_Surface, &surfaceFormatCount, nullptr));
@@ -92,54 +116,17 @@ namespace Sapphire
         std::vector<VkPresentModeKHR> presentModes(presentModeCount);
         VkCheck(vkGetPhysicalDeviceSurfacePresentModesKHR(m_PhysicalDevice, m_Surface, &presentModeCount, presentModes.data()));
 
-        // FIFO is required by Vulkan spec
-        if (enableVSync)
-            m_PresentMode = VK_PRESENT_MODE_FIFO_KHR;
-        else
+        for (const VkPresentModeKHR preferred : { VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR })
         {
-            for (const auto& presentMode : presentModes)
+            if (std::ranges::contains(presentModes, preferred))
             {
-                if (presentMode == VK_PRESENT_MODE_MAILBOX_KHR)
-                {
-                    m_PresentMode = presentMode;
-                    break;
-                }
-
-                if (presentMode == VK_PRESENT_MODE_IMMEDIATE_KHR)
-                {
-                    m_PresentMode = presentMode;
-                    // don't break because mailbox is preferred
-                }
+                m_ResizePresentMode = preferred;
+                break;
             }
         }
 
-        if (m_PresentMode == VK_PRESENT_MODE_MAX_ENUM_KHR)
-        {
-            m_PresentMode = VK_PRESENT_MODE_FIFO_KHR;
-            SAPPHIRE_WARN("Requested present mode not found. Fallback to FIFO (VSync)");
-        }
-
-        VkSurfaceCapabilitiesKHR surfaceCapabilities;
-        VkCheck(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_PhysicalDevice, m_Surface, &surfaceCapabilities));
-
-        if (surfaceCapabilities.currentExtent.width == U32_MAX || surfaceCapabilities.currentExtent.height == U32_MAX)
-        {
-            m_Extent = { .width = std::clamp(width, surfaceCapabilities.minImageExtent.width, surfaceCapabilities.maxImageExtent.width),
-                .height = std::clamp(height, surfaceCapabilities.minImageExtent.height, surfaceCapabilities.maxImageExtent.height) };
-        }
-        else
-        {
-            m_Extent = { .width = surfaceCapabilities.currentExtent.width, .height = surfaceCapabilities.currentExtent.height };
-        }
-
-        m_Transform = surfaceCapabilities.currentTransform;
-
-        m_ImageCount = surfaceCapabilities.minImageCount + 1;
-        if (surfaceCapabilities.maxImageCount > 0 && m_ImageCount > surfaceCapabilities.maxImageCount)
-            m_ImageCount = surfaceCapabilities.maxImageCount;
-
-        SAPPHIRE_INFO("Swapchain properties: Format {}, Present Mode {}, Image Count {}", static_cast<I32>(m_SurfaceFormat.format),
-            static_cast<I32>(m_PresentMode), m_ImageCount);
+        // FIFO required by Vulkan spec
+        m_PresentMode = enableVSync ? VK_PRESENT_MODE_FIFO_KHR : m_ResizePresentMode;
 
         return true;
     }
@@ -154,7 +141,7 @@ namespace Sapphire
         return std::nullopt;
     }
 
-    bool Swapchain::CreateSwapchain()
+    bool Swapchain::CreateSwapchain(VkPresentModeKHR presentMode)
     {
         VkSwapchainCreateInfoKHR swapchainInfo{};
         swapchainInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
@@ -172,7 +159,7 @@ namespace Sapphire
         swapchainInfo.pQueueFamilyIndices = nullptr;
         swapchainInfo.preTransform = m_Transform;
         swapchainInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-        swapchainInfo.presentMode = m_PresentMode;
+        swapchainInfo.presentMode = presentMode;
         swapchainInfo.clipped = VK_TRUE;
         swapchainInfo.oldSwapchain = VK_NULL_HANDLE;
 
@@ -219,6 +206,9 @@ namespace Sapphire
             VkCheck(vkCreateSemaphore(m_Device, &semaphoreCreateInfo, nullptr, &m_PresentSemaphores[i]));
         }
 
+        SAPPHIRE_INFO("Swapchain properties: Format {}, Present Mode {}, Image Count {}", static_cast<I32>(m_SurfaceFormat.format),
+            static_cast<I32>(presentMode), m_ImageCount);
+
         return true;
     }
 
@@ -226,12 +216,14 @@ namespace Sapphire
     {
         for (const auto& semaphore : m_PresentSemaphores)
         {
-            if (semaphore) vkDestroySemaphore(m_Device, semaphore, nullptr);
+            if (semaphore)
+                vkDestroySemaphore(m_Device, semaphore, nullptr);
         }
 
         for (const auto& imageView : m_ImageViews)
         {
-            if (imageView) vkDestroyImageView(m_Device, imageView, nullptr);
+            if (imageView)
+                vkDestroyImageView(m_Device, imageView, nullptr);
         }
 
         if (m_Swapchain)
